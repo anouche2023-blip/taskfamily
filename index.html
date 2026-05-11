@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mes Tâches</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1F4E79" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="TaskFamily" />
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F2EB;
+    --surface: #FDFBF7;
+    --surface2: #EDE9DF;
+    --text: #1C1A15;
+    --text-muted: #7A7568;
+    --border: #D8D2C4;
+    --accent: #2D5A3D;
+    --accent-light: #E8F0EA;
+    --accent-text: #1E3D2A;
+    --done-bg: #F0EEE8;
+    --done-text: #A09A8E;
+    --danger: #C0392B;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 2px 12px rgba(28,26,21,0.08);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 6rem;
+  }
+
+  header {
+    background: var(--accent);
+    padding: 2.5rem 1.5rem 3.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0; right: 0;
+    height: 32px;
+    background: var(--bg);
+    border-radius: 28px 28px 0 0;
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    color: #fff;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+  header p {
+    color: rgba(255,255,255,0.65);
+    font-size: 0.85rem;
+    margin-top: 4px;
+    font-weight: 300;
+  }
+  #count-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-top: 10px;
+  }
+
+  .main { padding: 1.5rem; max-width: 480px; margin: 0 auto; }
+
+  /* Ajout de tâche */
+  .add-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+  }
+  .add-card label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .add-card input[type="text"] {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.7rem 0.9rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 0.75rem;
+  }
+  .add-card input[type="text"]:focus { border-color: var(--accent); }
+  .add-card input[type="text"]::placeholder { color: var(--border); }
+
+  .cats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .cat-option {
+    position: relative;
+    cursor: pointer;
+  }
+  .cat-option input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .cat-option span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.55rem 0.75rem;
+    font-size: 0.88rem;
+    font-weight: 400;
+    background: var(--bg);
+    transition: all 0.15s;
+    color: var(--text-muted);
+    user-select: none;
+  }
+  .cat-option input:checked + span {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+  .cat-icon { font-size: 1.1rem; }
+
+  .btn-add {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0.8rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+  .btn-add:hover { background: #234a30; }
+  .btn-add:active { transform: scale(0.98); }
+
+  /* Filtres */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .filter-btn {
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 0.38rem 0.9rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  /* Liste */
+  #task-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .task-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.95rem 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    box-shadow: 0 1px 6px rgba(28,26,21,0.05);
+    transition: opacity 0.2s, transform 0.2s;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .task-item.done {
+    background: var(--done-bg);
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .task-check {
+    flex-shrink: 0;
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--border);
+    appearance: none;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s;
+    margin-top: 1px;
+    background: var(--bg);
+  }
+  .task-check:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .task-check:checked::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 6px;
+    width: 6px; height: 10px;
+    border: 2px solid #fff;
+    border-top: none; border-left: none;
+    transform: rotate(45deg);
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title {
+    font-size: 0.97rem;
+    font-weight: 400;
+    color: var(--text);
+    word-break: break-word;
+    line-height: 1.35;
+    transition: color 0.2s;
+  }
+  .task-item.done .task-title {
+    color: var(--done-text);
+    text-decoration: line-through;
+    text-decoration-color: var(--border);
+  }
+  .task-cat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    margin-top: 5px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .cat-maison   { background: #FEF3C7; color: #92400E; }
+  .cat-travail  { background: #DBEAFE; color: #1E40AF; }
+  .cat-courses  { background: #D1FAE5; color: #065F46; }
+  .cat-personnel { background: #FCE7F3; color: #9D174D; }
+
+  .task-delete {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--border);
+    font-size: 1.1rem;
+    padding: 2px;
+    line-height: 1;
+    transition: color 0.15s;
+    border-radius: 4px;
+    margin-top: 1px;
+  }
+  .task-delete:hover { color: var(--danger); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-muted);
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.4; }
+  .empty p { font-size: 0.9rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mes Tâches</h1>
+  <p>Organisez votre journée</p>
+  <span id="count-badge">0 tâche</span>
+</header>
+
+<div class="main">
+
+  <div class="add-card">
+    <label for="task-input">Nouvelle tâche</label>
+    <input type="text" id="task-input" placeholder="Que souhaitez-vous faire ?" maxlength="120" />
+
+    <label>Catégorie</label>
+    <div class="cats-grid">
+      <label class="cat-option">
+        <input type="radio" name="cat" value="Maison" checked />
+        <span><span class="cat-icon">🏠</span>Maison</span>
+      </label>
+      <label class="cat-option">
+        <input type="radio" name="cat" value="Travail" />
+        <span><span class="cat-icon">💼</span>Travail</span>
+      </label>
+      <label class="cat-option">
+        <input type="radio" name="cat" value="Courses" />
+        <span><span class="cat-icon">🛒</span>Courses</span>
+      </label>
+      <label class="cat-option">
+        <input type="radio" name="cat" value="Personnel" />
+        <span><span class="cat-icon">🌿</span>Personnel</span>
+      </label>
+    </div>
+
+    <button class="btn-add" id="btn-add">+ Ajouter la tâche</button>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-filter="Tout">Tout</button>
+    <button class="filter-btn" data-filter="Maison">🏠 Maison</button>
+    <button class="filter-btn" data-filter="Travail">💼 Travail</button>
+    <button class="filter-btn" data-filter="Courses">🛒 Courses</button>
+    <button class="filter-btn" data-filter="Personnel">🌿 Personnel</button>
+  </div>
+
+  <div id="task-list"></div>
+</div>
+
+<script>
+  let tasks = JSON.parse(localStorage.getItem('tasks_fr') || '[]');
+  let activeFilter = 'Tout';
+
+  const catClass = { Maison:'cat-maison', Travail:'cat-travail', Courses:'cat-courses', Personnel:'cat-personnel' };
+
+  function save() { localStorage.setItem('tasks_fr', JSON.stringify(tasks)); }
+
+  function render() {
+    const list = document.getElementById('task-list');
+    const filtered = activeFilter === 'Tout' ? tasks : tasks.filter(t => t.cat === activeFilter);
+
+    const total = tasks.length;
+    const done = tasks.filter(t => t.done).length;
+    const badge = document.getElementById('count-badge');
+    badge.textContent = total === 0 ? '0 tâche' : `${done}/${total} ${total === 1 ? 'tâche' : 'tâches'} terminée${done > 1 ? 's' : ''}`;
+
+    if (filtered.length === 0) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">✅</div><p>${activeFilter === 'Tout' ? "Aucune tâche pour l\u2019instant.<br>Ajoutez-en une ci-dessus !" : "Aucune tâche dans cette catégorie."}</p></div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(t => `
+      <div class="task-item ${t.done ? 'done' : ''}" data-id="${t.id}">
+        <input type="checkbox" class="task-check" ${t.done ? 'checked' : ''} data-id="${t.id}" aria-label="Marquer comme terminée" />
+        <div class="task-body">
+          <div class="task-title">${escHtml(t.title)}</div>
+          <span class="task-cat ${catClass[t.cat]}">${catEmoji(t.cat)} ${t.cat}</span>
+        </div>
+        <button class="task-delete" data-id="${t.id}" aria-label="Supprimer la tâche">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function catEmoji(c) { return {Maison:'🏠',Travail:'💼',Courses:'🛒',Personnel:'🌿'}[c]; }
+  function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function addTask() {
+    const input = document.getElementById('task-input');
+    const title = input.value.trim();
+    if (!title) { input.focus(); input.style.borderColor = '#e74c3c'; setTimeout(() => input.style.borderColor = '', 800); return; }
+    const cat = document.querySelector('input[name="cat"]:checked').value;
+    tasks.unshift({ id: Date.now(), title, cat, done: false });
+    save(); render();
+    input.value = '';
+    input.focus();
+  }
+
+  document.getElementById('btn-add').addEventListener('click', addTask);
+  document.getElementById('task-input').addEventListener('keydown', e => { if (e.key === 'Enter') addTask(); });
+
+  document.getElementById('filters').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    activeFilter = btn.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+
+  document.getElementById('task-list').addEventListener('change', e => {
+    if (!e.target.classList.contains('task-check')) return;
+    const id = +e.target.dataset.id;
+    const t = tasks.find(t => t.id === id);
+    if (t) { t.done = e.target.checked; save(); render(); }
+  });
+
+  document.getElementById('task-list').addEventListener('click', e => {
+    const btn = e.target.closest('.task-delete');
+    if (!btn) return;
+    const id = +btn.dataset.id;
+    const item = btn.closest('.task-item');
+    item.style.transform = 'translateX(20px)';
+    item.style.opacity = '0';
+    setTimeout(() => { tasks = tasks.filter(t => t.id !== id); save(); render(); }, 200);
+  });
+
+  render();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js')
+    });
+  }
+</script>
+</body>
+</html>
